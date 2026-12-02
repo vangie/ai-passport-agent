@@ -1,8 +1,8 @@
 <p align="right"><strong>简体中文</strong> · <a href="community.md">English</a></p>
 
-# 社区发布材料 · v0.8.1
+# 社区发布材料 · v0.8.2
 
-为玩法 **2236** 准备的 v0.8.1 社区发布文案与海报素材说明（上一版本 v0.7.5 提交修订为 **5782**）。
+为玩法 **2236** 准备的 v0.8.2 社区发布文案与海报素材说明（上一版本 v0.7.5 提交修订为 **5782**）。
 
 ## 标题
 
@@ -27,16 +27,15 @@
 
 ## 更新日志
 
-- 新增 Muse 支持：设备保存 SDK token、配合 Muse App 蓝牙配对、状态栏专属 22 × 22 图标，以及语音提问与文字回复。
-- 新增助手独立直连／Shadowsocks 代理线路；Muse 未单独配置线路时自动继承设备上已有的 Shadowsocks 代理。
-- 优化 ESP32-C3 上的 Muse 语音问答与录音质量：支持 14 KB Noise 单帧原地解析与多段回复聚合，录音增量擦除改为单扇区配合 100 ms I2S DMA 缓冲，并在上传前执行 80 Hz 高通滤波与人声增益归一化。
+- 优化 Muse 蓝牙配对：设备已保存 Wi-Fi 时自动跳过 Muse App 的选网与输密码步骤，配对名称精简为 `MuseGadget-Pass-XXXXXX`，并增强凭据保存容错。
+- 网页配置台新增修改助手名称功能：可在任意已保存助手（Muse、OpenClaw、Hermes）的「连接设置」中直接重命名。
 
 ## 文件与来源
 
 - 源码：https://github.com/vangie/ai-passport-agent
-- 版本：v0.8.1。只使用 GitHub 正式发布并核验过的 `agent-talk-full.bin`。
-- Release：https://github.com/vangie/ai-passport-agent/releases/tag/v0.8.1
+- 版本：v0.8.2。只使用 GitHub 正式发布并核验过的 `agent-talk-full.bin`。
+- Release：https://github.com/vangie/ai-passport-agent/releases/tag/v0.8.2
 - 使用对应 `release-manifest.json` 中的完整固件哈希，并上传同一份文件，不使用本地候选镜像。
 - 保留中英文名称，不修改其他玩法。
-- 使用 `node tools/community_materials.mjs` 生成材料，输出目录为 `build/community-market/v0.8.1/materials/`。
+- 使用 `node tools/community_materials.mjs` 生成材料，输出目录为 `build/community-market/v0.8.2/materials/`。
 - 上传前逐张检查最终封面和附图，演示数据必须是虚构的。

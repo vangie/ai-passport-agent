@@ -60,7 +60,7 @@ let routeEditorOpen = false;
 const dirty = new Set();
 let draft = blankDraft();
 
-function blankDraft() { return { ssid: '', password: '', open: false, name: '', address: '', code: '', selectedAgent: '', routeMode: 'direct', proxyHost: '', proxyPort: '', proxySecret: '', proxyMethod: 'aes-256-cfb', language: 'zh', volume: 65, standby: 60, powerOff: 1800 }; }
+function blankDraft() { return { ssid: '', password: '', open: false, name: '', address: '', code: '', selectedAgent: '', editAgentName: '', routeMode: 'direct', proxyHost: '', proxyPort: '', proxySecret: '', proxyMethod: 'aes-256-cfb', language: 'zh', volume: 65, standby: 60, powerOff: 1800 }; }
 function connected() { return session && !session.closed; }
 function supportedSerial() { return window.isSecureContext && typeof navigator.serial?.requestPort === 'function'; }
 function supportedBLE() { return window.isSecureContext && typeof navigator.bluetooth?.requestDevice === 'function'; }
@@ -123,16 +123,18 @@ function report(error) {
   const message = error.message;
   const key = error.name === 'NotFoundError' || error.name === 'AbortError' ? 'cancelled'
     : message === 'ERR stale' ? 'stale' : message === 'ERR busy' ? 'deviceBusy' : message === 'ERR museToken' ? 'museTokenError'
-      : message === 'ERR join pass' || message === 'TRY fail pass' ? 'joinPass'
-        : message === 'ERR join notfound' || message === 'TRY fail notfound' ? 'joinNotFound'
-          : message === 'ERR join timeout' || message === 'TRY fail timeout' ? 'joinTimeout'
-            : text(message) !== message ? message : 'deviceError';
+      : message === 'ERR name' ? 'nameInvalid'
+        : message === 'ERR join pass' || message === 'TRY fail pass' ? 'joinPass'
+          : message === 'ERR join notfound' || message === 'TRY fail notfound' ? 'joinNotFound'
+            : message === 'ERR join timeout' || message === 'TRY fail timeout' ? 'joinTimeout'
+              : text(message) !== message ? message : 'deviceError';
   say(key, !['cancelled', 'bluetoothNotSelected'].includes(key));
 }
 function routeDraft(agent, preserveSecret = false) {
   const route = agent?.route;
   const keepSecret = preserveSecret && agent && String(agent.id) === draft.selectedAgent && route?.savedSecret && route.mode === draft.routeMode && route.host === draft.proxyHost && String(route.port) === String(draft.proxyPort) && route.method === draft.proxyMethod;
-  Object.assign(draft, { selectedAgent: agent ? String(agent.id) : '', routeMode: route?.mode || 'direct', proxyHost: route?.host || '', proxyPort: route?.port || '', proxySecret: keepSecret ? draft.proxySecret : '', proxyMethod: route?.method || 'aes-256-cfb' });
+  const keepName = preserveSecret && agent && String(agent.id) === draft.selectedAgent && dirty.has('rename');
+  Object.assign(draft, { selectedAgent: agent ? String(agent.id) : '', editAgentName: keepName ? draft.editAgentName : (agent?.name || ''), routeMode: route?.mode || 'direct', proxyHost: route?.host || '', proxyPort: route?.port || '', proxySecret: keepSecret ? draft.proxySecret : '', proxyMethod: route?.method || 'aes-256-cfb' });
 }
 function powerSupported() { return Boolean(snapshot?.capabilities.includes('power-config')); }
 function adoptPower(value) {
@@ -166,7 +168,7 @@ function adopt(value, replace = false) {
     if (!dirty.has('language')) draft.language = value.language;
     if (!dirty.has('volume')) draft.volume = value.device.volume ?? 65;
     if (!dirty.has('power')) adoptPower(value);
-    if (!dirty.has('route')) routeDraft(value.agents.find(agent => String(agent.id) === draft.selectedAgent) || value.agents.find(agent => agent.current) || value.agents[0], true);
+    if (!dirty.has('route') && !dirty.has('rename')) routeDraft(value.agents.find(agent => String(agent.id) === draft.selectedAgent) || value.agents.find(agent => agent.current) || value.agents[0], true);
   }
 }
 function field(key, label, type = 'text', placeholder = '') {
@@ -175,7 +177,7 @@ function field(key, label, type = 'text', placeholder = '') {
 function sectionHeader(name, title, detail, action = '') { return `<div class="card-head"><div><div class="card-title">${icon(name)}<h2>${text(title)}</h2></div>${detail ? `<p class="subtle">${text(detail)}</p>` : ''}</div>${action}</div>`; }
 function wifiExpanded() { return wifiDetailsOpen ?? Boolean(draft.ssid || !snapshot?.networks.length); }
 function routeEditor(agent) {
-  return `<div id="route-editor-${agent.id}" class="agent-route-editor" role="region" aria-labelledby="agent-name-${agent.id}"><label class="field" for="routeMode">${text('route')}<select id="routeMode" data-field="routeMode"><option value="direct" ${draft.routeMode === 'direct' ? 'selected' : ''}>${text('direct')}</option><option value="ss" ${draft.routeMode === 'ss' ? 'selected' : ''}>Shadowsocks</option></select></label><div id="proxy-fields" ${draft.routeMode === 'ss' ? '' : 'hidden'}><div class="inline">${field('proxyHost', 'proxyHost', 'text', 'proxy.example')}${field('proxyPort', 'proxyPort', 'number', '443')}</div>${field('proxySecret', 'proxySecret', 'password', agent.route?.savedSecret ? text('proxyPasswordHint') : '')}<dl class="connection-fact"><dt>${text('proxyMethod')}</dt><dd id="proxyMethod"><code>${escape(draft.proxyMethod)}</code></dd></dl><p class="hint">${text('proxyHint')}</p></div><p class="hint route-save-hint">${text('routeSaveHint')}</p></div>`;
+  return `<div id="route-editor-${agent.id}" class="agent-route-editor" role="region" aria-labelledby="agent-name-${agent.id}"><label class="field" for="edit-agent-name">${text('agentName')}<input id="edit-agent-name" data-field="editAgentName" type="text" value="${escape(draft.editAgentName)}" placeholder="${escape(text('namePlaceholder'))}" autocomplete="off" spellcheck="false"></label><label class="field" for="routeMode">${text('route')}<select id="routeMode" data-field="routeMode"><option value="direct" ${draft.routeMode === 'direct' ? 'selected' : ''}>${text('direct')}</option><option value="ss" ${draft.routeMode === 'ss' ? 'selected' : ''}>Shadowsocks</option></select></label><div id="proxy-fields" ${draft.routeMode === 'ss' ? '' : 'hidden'}><div class="inline">${field('proxyHost', 'proxyHost', 'text', 'proxy.example')}${field('proxyPort', 'proxyPort', 'number', '443')}</div>${field('proxySecret', 'proxySecret', 'password', agent.route?.savedSecret ? text('proxyPasswordHint') : '')}<dl class="connection-fact"><dt>${text('proxyMethod')}</dt><dd id="proxyMethod"><code>${escape(draft.proxyMethod)}</code></dd></dl><p class="hint">${text('proxyHint')}</p></div><p class="hint route-save-hint">${text('routeSaveHint')}</p></div>`;
 }
 function agentRow(agent, linked) {
   const nativeMuse = agent.url === museProfileURL;
@@ -302,7 +304,7 @@ function updateSave() {
   document.querySelector('#wifi-form-title').textContent = text(snapshot?.networks.some(network => network.ssid === draft.ssid) ? 'editNetwork' : 'addNetwork');
   document.querySelector('#wifi-draft').textContent = draft.ssid;
   for (const agent of snapshot?.agents || []) {
-    const routeDirty = dirty.has('route') && String(agent.id) === draft.selectedAgent;
+    const routeDirty = (dirty.has('route') || dirty.has('rename')) && String(agent.id) === draft.selectedAgent;
     const route = document.querySelector(`[data-route-agent="${agent.id}"]`);
     if (route) {
       route.textContent = text((routeDirty ? draft.routeMode : agent.route?.mode) === 'ss' ? 'shadowsocks' : 'direct');
@@ -376,6 +378,11 @@ function validateDraft() {
     if (!canWriteMuseToken()) throw new Error('museTokenUSB');
     if (!/^mgst_[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(museToken)) throw new Error('museTokenInvalid');
   }
+  if (dirty.has('rename')) {
+    const nextName = draft.editAgentName.trim();
+    if (!nextName || bytes(nextName) >= 24 || /[\r\n\0]/.test(nextName)) throw new Error('nameInvalid');
+    if (snapshot.agents.some(agent => String(agent.id) !== draft.selectedAgent && agent.name === nextName)) throw new Error('nameDuplicate');
+  }
   if (dirty.has('route') && draft.routeMode === 'ss') {
     const agent = snapshot.agents.find(value => String(value.id) === draft.selectedAgent);
     if (!draft.proxyHost || bytes(draft.proxyHost) >= 64 || /[\s\0]/.test(draft.proxyHost) || !/^\d+$/.test(String(draft.proxyPort)) || Number(draft.proxyPort) < 1 || Number(draft.proxyPort) > 65535 || bytes(draft.proxySecret) >= 64 || (!draft.proxySecret && !agent?.route?.savedSecret)) throw new Error('proxyInvalid');
@@ -400,6 +407,14 @@ async function save() {
         written = true;
       }
       dirty.delete('museToken');
+    }
+    if (dirty.has('rename')) {
+      if (draft.selectedAgent === '') throw new Error('pairing');
+      const agent = snapshot.agents.find(value => String(value.id) === draft.selectedAgent);
+      const nextName = draft.editAgentName.trim();
+      if (agent && nextName !== agent.name) {
+        await mutate(`RENAME ${snapshot.generation} ${draft.selectedAgent} ${encode(nextName)}`, 'OK rename', 'rename');
+      } else dirty.delete('rename');
     }
     if (dirty.has('route')) {
       if (draft.selectedAgent === '') throw new Error('pairing');
@@ -500,9 +515,10 @@ function bind() {
     if (busy) return;
     if (draft.selectedAgent === button.dataset.agent) routeEditorOpen = !routeEditorOpen;
     else {
-      if (dirty.has('route') && !await confirmAction('confirmRouteSwitch')) return;
+      if ((dirty.has('route') || dirty.has('rename')) && !await confirmAction('confirmRouteSwitch')) return;
       routeDraft(snapshot.agents.find(agent => String(agent.id) === button.dataset.agent));
       dirty.delete('route');
+      dirty.delete('rename');
       routeEditorOpen = true;
     }
     render();
@@ -525,8 +541,12 @@ function bind() {
     input.oninput = () => {
       const key = input.dataset.field;
       draft[key] = input.type === 'checkbox' ? input.checked : input.type === 'range' ? Number(input.value) : input.value;
-      const group = ['ssid', 'password', 'open'].includes(key) ? 'wifi' : ['name', 'address', 'code'].includes(key) ? 'agent' : key.startsWith('proxy') || key === 'routeMode' ? 'route' : key;
-      dirty.add(group);
+      const group = ['ssid', 'password', 'open'].includes(key) ? 'wifi' : ['name', 'address', 'code'].includes(key) ? 'agent' : key === 'editAgentName' ? 'rename' : key.startsWith('proxy') || key === 'routeMode' ? 'route' : key;
+      if (group === 'rename') {
+        const agent = snapshot?.agents.find(value => String(value.id) === draft.selectedAgent);
+        if (agent && draft.editAgentName.trim() === agent.name) dirty.delete('rename');
+        else dirty.add('rename');
+      } else dirty.add(group);
       if (key === 'routeMode') document.querySelector('#proxy-fields').hidden = draft.routeMode !== 'ss';
       updateSave();
     };

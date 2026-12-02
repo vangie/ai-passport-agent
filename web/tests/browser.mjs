@@ -431,13 +431,16 @@ try {
   await museRoutePage.getByRole('heading', { name: 'AI Passport · Bluetooth', exact: true }).waitFor();
   assert.equal(await museRoutePage.locator('[data-route-agent="0"]').textContent(), '直连');
   await museRoutePage.locator('[data-agent="0"]').click();
+  await museRoutePage.locator('#edit-agent-name').fill('My Muse');
   await museRoutePage.locator('#routeMode').selectOption('ss');
   await museRoutePage.locator('#proxyHost').fill('muse-proxy.example');
   await museRoutePage.locator('#proxyPort').fill('443');
   await museRoutePage.locator('#proxySecret').fill('fixture-proxy-secret');
   await museRoutePage.locator('#save').click();
   await museRoutePage.getByText('已保存', { exact: true }).waitFor();
+  assert.equal(await museRoutePage.locator('#agent-name-0').textContent(), 'My Muse');
   assert.equal(await museRoutePage.locator('[data-route-agent="0"]').textContent(), 'Shadowsocks');
+  assert.match((await museRoutePage.evaluate(() => window.fixtureCommands.filter(command => command.startsWith('RENAME ')))).at(-1), /^RENAME \d+ 0 My%20Muse$/);
   assert.match((await museRoutePage.evaluate(() => window.fixtureCommands.filter(command => command.startsWith('ROUTE ')))).at(-1), /^ROUTE \d+ 0 ss muse-proxy\.example 443 fixture-proxy-secret aes-256-cfb$/);
   await museRoutePage.close();
   await page.route('**/firmware/manifest.json', route => route.fulfill({ json: release }));

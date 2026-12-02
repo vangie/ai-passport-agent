@@ -19,6 +19,11 @@ static bool write_value(const char *key, const void *value, size_t size) {
     nvs_handle_t handle;
     if (nvs_open(storage, NVS_READWRITE, &handle) != ESP_OK) return false;
     esp_err_t result = value ? nvs_set_blob(handle, key, value, size) : nvs_erase_key(handle, key);
+    if (value && result == ESP_ERR_NVS_NOT_ENOUGH_SPACE) {
+        if (nvs_erase_key(handle, key) == ESP_OK && nvs_commit(handle) == ESP_OK) {
+            result = nvs_set_blob(handle, key, value, size);
+        }
+    }
     if (result == ESP_OK) result = nvs_commit(handle);
     nvs_close(handle);
     return result == ESP_OK || (!value && result == ESP_ERR_NVS_NOT_FOUND);

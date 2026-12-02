@@ -1,9 +1,9 @@
 <p align="right"><a href="community.zh_CN.md">简体中文</a> · <strong>English</strong></p>
 
-# Community submission · v0.8.1
+# Community submission · v0.8.2
 
 Prepared for play **2236**. Previous revision **5782** was submitted for v0.7.5;
-this file tracks the v0.8.1 community materials and copy.
+this file tracks the v0.8.2 community materials and copy.
 
 ## Title
 
@@ -37,16 +37,15 @@ reachable ingress and limited pairing code. Call needs a realtime voice service,
 
 ## Update notes
 
-- Add Muse support with on-device SDK token storage, Muse app BLE pairing, a dedicated 22 × 22 status-bar icon and voice questions with text replies.
-- Add per-assistant Direct or Shadowsocks proxy routing, with automatic Shadowsocks route inheritance for Muse when a proxy is already configured on the device.
-- Improve ESP32-C3 Muse voice turns and recording quality: 14 KB in-place Noise frame decoding, multi-message reply chains, single-sector Flash erases with a 100 ms I2S DMA buffer, and 80 Hz high-pass speech normalization.
+- Streamline Muse Bluetooth pairing: skip Wi-Fi selection and password entry in the Muse app when a network is already saved on Passport, shorten the pairing name to `MuseGadget-Pass-XXXXXX` and improve credential save reliability.
+- Add assistant renaming in the web studio under any saved assistant's **Connection settings** (Muse, OpenClaw or Hermes).
 
 ## Files and provenance
 
 - Source: https://github.com/vangie/ai-passport-agent
-- Version: v0.8.1. Use only the verified `agent-talk-full.bin` from its completed GitHub release.
-- Release: https://github.com/vangie/ai-passport-agent/releases/tag/v0.8.1
+- Version: v0.8.2. Use only the verified `agent-talk-full.bin` from its completed GitHub release.
+- Release: https://github.com/vangie/ai-passport-agent/releases/tag/v0.8.2
 - Use the full-image hash in that release's `release-manifest.json`; upload the same file to the community, not a local candidate.
 - Preserve both approved titles from the paired documents. Do not change other plays.
-- Generate materials with `node tools/community_materials.mjs`; output: `build/community-market/v0.8.1/materials/`.
+- Generate materials with `node tools/community_materials.mjs`; output: `build/community-market/v0.8.2/materials/`.
 - Inspect the final cover and optional images before uploading the same files. All demo data must remain fictional.

@@ -305,6 +305,20 @@ bool passport_link_enable_muse(void) {
     return ok;
 }
 
+bool passport_link_has_saved_wifi(void) {
+    bool has_wifi = false;
+    if (s_store && s_lock && xSemaphoreTake(s_lock, pdMS_TO_TICKS(100)) == pdTRUE) {
+        for (size_t i = 0; i < s_store->count; ++i) {
+            if (s_store->nets[i].ssid[0]) {
+                has_wifi = true;
+                break;
+            }
+        }
+        xSemaphoreGive(s_lock);
+    }
+    return has_wifi;
+}
+
 const char *passport_link_muse_wifi_scan(void) {
     static char json[512];
     int pos = snprintf(json, sizeof(json), "{\"type\":\"wifi_scan_result\",\"networks\":[");

@@ -20,6 +20,7 @@
 const char *passport_link_muse_wifi_scan(void);
 bool passport_link_muse_wifi_provision(const char *ssid, size_t ssid_len,
                                        const char *pass, size_t pass_len);
+bool passport_link_has_saved_wifi(void);
 
 static const char *TAG = "muse_ble";
 static const ble_uuid128_t service = BLE_UUID128_INIT(MGLS_SERVICE_UUID_LE);
@@ -126,7 +127,8 @@ void passport_muse_pair_open(void) {
     if (!lock) { atomic_store(&state, PASSPORT_MUSE_PAIR_FAILED); return; }
     xSemaphoreTake(lock, portMAX_DELAY);
     bool ready = esp_read_mac(address, ESP_MAC_WIFI_STA) == ESP_OK && passport_muse_token_load(sdk_token);
-    (void)mgls_format_name(name, sizeof(name), "", address);
+    bool has_wifi = passport_link_has_saved_wifi();
+    (void)mgls_format_name(name, sizeof(name), "Pass", address);
     const esp_app_desc_t *desc = esp_app_get_description();
     memset(build_sha, 0, sizeof(build_sha));
     if (desc) {
@@ -134,7 +136,7 @@ void passport_muse_pair_open(void) {
     }
     paired = passport_muse_paired();
     config = (mgls_config_t){
-        .bd_addr = address, .firmware_version = "1.0.5", .build_sha = build_sha, .mgcommands = 0,
+        .bd_addr = address, .firmware_version = "1.0.5", .build_sha = build_sha, .mgcommands = has_wifi ? 1 : 0,
         .borrow = borrow, .release = release, .notify = notify, .disconnect = disconnect,
         .random = random_bytes, .commit = commit, .sdk_token = token, .wifi_scan = wifi_scan,
         .event = event, .log = log_message, .set_up = set_up, .may_prompt = may_prompt,
@@ -143,8 +145,8 @@ void passport_muse_pair_open(void) {
     atomic_store(&confirmed_prompt, 0);
     atomic_store(&state, ready && mgls_init(&setup, &config) == MGLS_OK
         ? PASSPORT_MUSE_PAIR_WAITING : PASSPORT_MUSE_PAIR_FAILED);
-    ESP_LOGI(TAG, "open ready=%d state=%u name=%s sha=%s paired=%d",
-             ready, atomic_load(&state), name, build_sha, paired);
+    ESP_LOGI(TAG, "open ready=%d state=%u name=%s sha=%s paired=%d mgcommands=%d",
+             ready, atomic_load(&state), name, build_sha, paired, config.mgcommands);
     xSemaphoreGive(lock);
 }
 

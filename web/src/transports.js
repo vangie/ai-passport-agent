@@ -112,11 +112,12 @@ export class DemoTransport {
       emit('SCAN END');
     } else if (parts[0] === 'TRY') emit('TRY ok');
     else {
-      const ending = { SAVE: 'saved', LANG: 'lang', VOLUME: 'volume', POWERCFG: 'power', AGENT: 'agent', USE: 'use', DROP: 'drop', FORGET: 'forget', ROUTE: 'route' }[parts[0]];
+      const ending = { SAVE: 'saved', LANG: 'lang', VOLUME: 'volume', POWERCFG: 'power', AGENT: 'agent', RENAME: 'rename', USE: 'use', DROP: 'drop', FORGET: 'forget', ROUTE: 'route' }[parts[0]];
       if (!ending) { emit('ERR command'); return; }
       if (parts[0] === 'SAVE') { const ssid = decode(parts[2]); if (!this.networks.includes(ssid)) this.networks.push(ssid); }
       if (parts[0] === 'FORGET') this.networks.splice(Number(parts[2]), 1);
       if (parts[0] === 'DROP') this.agents.splice(Number(parts[2]), 1);
+      if (parts[0] === 'RENAME') { const agent = this.agents[Number(parts[2])]; if (!agent) { emit('ERR name'); return; } agent.name = decode(parts[3]); }
       if (parts[0] === 'USE') this.agents.forEach((agent, index) => { agent.current = index === Number(parts[2]); });
       if (parts[0] === 'LANG') this.language = parts[2];
       if (parts[0] === 'VOLUME') this.volume = Number(parts[2]);

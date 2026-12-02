@@ -14,6 +14,11 @@
 
 No pending changes.
 
+## v0.8.2 - 2026-12-02
+
+- Streamline Muse BLE pairing when Wi-Fi is already saved on the device so the Muse app skips re-selecting a network and re-entering its password; shorten the pairing advertisement name to `MuseGadget-Pass-XXXXXX` and erase/retry on NVS space fragmentation when saving credentials.
+- Allow renaming saved assistants (Muse, OpenClaw and Hermes) directly inside each assistant's **Connection settings** in the web studio.
+
 ## v0.8.1 - 2026-11-27
 
 - Unify the Muse assistant option in the web studio and device UI, save the write-only Gadget SDK token through **Save settings**, and place **Pair Muse** under **Settings → Agent**.
