@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -53,6 +53,30 @@ test('the isolated deployment includes an identical deep-link fallback and only 
     assert.equal(await readFile(join(output, '404.html'), 'utf8'), html);
     assert.equal(await readFile(join(output, 'CNAME'), 'utf8'), 'ai-passport-openclaw.codelife.me\n');
     assert.equal(await readFile(join(output, '.nojekyll'), 'utf8'), '');
+  } finally {
+    await rm(output, { recursive: true, force: true });
+  }
+});
+
+test('the standalone studio redirects under the Valet device path and preserves shipped files', async () => {
+  const output = await mkdtemp(join(tmpdir(), 'passport-studio-redirect-'));
+  try {
+    await writeFile(join(output, 'setup-zh.txt'), 'setup prompt');
+    execFileSync('python3', ['tools/legacy_site.py', '--redirect-studio', '--output', output], { cwd: root });
+    const page = await readFile(join(output, 'index.html'), 'utf8');
+    assert.equal(await readFile(join(output, '404.html'), 'utf8'), page);
+    assert.equal(await readFile(join(output, 'setup-zh.txt'), 'utf8'), 'setup prompt');
+    assert.match(page, /id="destination" href="https:\/\/valet\.codelife\.me\/folotoy-ai-passport\/"/u);
+    const redirect = page.match(/<script>([\s\S]*?)<\/script>/u)[1];
+    for (const pathname of ['/', '/index.html', '//another.example/path']) {
+      let replacement;
+      const location = { pathname, search: '?lang=zh&next=a%2Bb', hash: '#firmware-card', replace(value) { replacement = value; } };
+      const link = {};
+      const document = { getElementById() { return link; } };
+      runInNewContext(redirect, { URL, window: { location }, document });
+      assert.equal(replacement, `https://valet.codelife.me/folotoy-ai-passport${pathname}?lang=zh&next=a%2Bb#firmware-card`);
+      assert.equal(link.href, replacement);
+    }
   } finally {
     await rm(output, { recursive: true, force: true });
   }

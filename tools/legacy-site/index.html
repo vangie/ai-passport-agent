@@ -28,7 +28,7 @@
     </main>
     <script>
       const destination = new URL('https://ai-passport-agent.codelife.me/');
-      destination.pathname = window.location.pathname;
+      destination.pathname = destination.pathname.slice(0, -1) + window.location.pathname;
       destination.search = window.location.search;
       destination.hash = window.location.hash;
       document.getElementById('destination').href = destination.href;
